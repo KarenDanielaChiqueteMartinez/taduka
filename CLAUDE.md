@@ -21,7 +21,9 @@ Interfaces responsive y conexión real con MariaDB: autenticación, dashboard, p
 
 Se incluye la lectura (OCR) de notas de remisión, gratuita y hecha en el navegador (PaddleOCR sobre ONNX Runtime Web): la foto no se envía ni se guarda, todo se revisa antes de guardar y las fechas de caducidad se capturan a mano.
 
-IA externa de pago, notificaciones automáticas, pagos y sincronización offline quedan fuera de esta etapa.
+Se incluye un resumen diario por correo (Gmail con contraseña de aplicación, cron de Vercel) con los lotes por vencer y vencidos, solo para la persona propietaria y con interruptor para desactivarlo. Las credenciales de correo viven solo en el servidor.
+
+IA externa de pago, otras notificaciones automáticas, pagos y sincronización offline quedan fuera de esta etapa.
 
 ## Forma de trabajo
 Primero inspecciona el entorno y el proyecto. Propón el siguiente paso concreto y espera confirmación cuando una decisión afecte la arquitectura. Antes de crear las tablas, presenta el esquema relacional para aprobación.

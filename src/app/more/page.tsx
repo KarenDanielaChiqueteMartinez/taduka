@@ -2,7 +2,9 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
+import { toggleEmailAlerts } from "@/lib/alerts/actions";
 import { signOut } from "@/lib/auth/actions";
+import { getEmailAlerts } from "@/lib/db/alerts";
 import { ROLE_LABELS, getCurrentContext } from "@/lib/stores/context";
 import { AppShell } from "@/components/app/app-shell";
 import { LoadError, LoadingState } from "@/components/app/page-states";
@@ -35,6 +37,12 @@ async function More() {
   const initial = (user.email ?? "?").slice(0, 1).toUpperCase();
 
   if (storeError) return <LoadError message="No pudimos cargar tu tienda." />;
+
+  // Solo la persona propietaria recibe el resumen. Si la consulta falla, la tarjeta se oculta.
+  let alertsOn: boolean | null = null;
+  if (membership?.role === "owner") {
+    alertsOn = await getEmailAlerts(membership.store.id, user.id).catch(() => null);
+  }
 
   return (
     <>
@@ -73,6 +81,33 @@ async function More() {
           </li>
         ))}
       </ul>
+
+      {alertsOn !== null && (
+        <Card className="tadu-rise mb-5 p-4">
+          <div className="flex items-start gap-3">
+            <span className="flex size-11 shrink-0 items-center justify-center rounded-2xl bg-primary-soft text-primary">
+              <Icon name="bell" className="size-5" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="text-[15px] font-bold">
+                Avisos por correo{" "}
+                <span className={`text-sm font-semibold ${alertsOn ? "text-action" : "text-text-secondary"}`}>
+                  · {alertsOn ? "Activados" : "Desactivados"}
+                </span>
+              </p>
+              <p className="text-sm text-text-secondary">
+                Un resumen diario de los lotes por vencer y vencidos, a {user.email}. No se envía si no hay lotes por revisar.
+              </p>
+            </div>
+          </div>
+          <form action={toggleEmailAlerts} className="mt-3">
+            <input type="hidden" name="enabled" value={alertsOn ? "0" : "1"} />
+            <SubmitButton variant={alertsOn ? "secondary" : "primary"} pendingLabel="Guardando…" className="w-full">
+              {alertsOn ? "Desactivar avisos" : "Activar avisos"}
+            </SubmitButton>
+          </form>
+        </Card>
+      )}
 
       <form action={signOut}>
         <SubmitButton variant="danger" size="lg" pendingLabel="Cerrando sesión…" className="w-full">

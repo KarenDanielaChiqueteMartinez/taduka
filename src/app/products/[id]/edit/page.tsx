@@ -8,6 +8,7 @@ import { isUuid } from "@/lib/db/pool";
 import { getCurrentContext } from "@/lib/stores/context";
 import { AppShell } from "@/components/app/app-shell";
 import { EmptyState, LoadError, LoadingState, StoreRequired } from "@/components/app/page-states";
+import { DeleteProductButton } from "@/components/catalog/delete-product-button";
 import { ProductForm } from "@/components/catalog/product-form";
 import { LinkButton } from "@/components/ui/button";
 
@@ -48,12 +49,15 @@ async function EditProduct({ params }: { params: Promise<{ id: string }> }) {
   }
 
   return (
-    <div className="tadu-rise">
+    <div className="tadu-rise space-y-6">
       <ProductForm
         categories={categories}
         product={product}
         photoUrl={photos.has(id) ? photoUrl(id, photos.get(id)!) : null}
       />
+      {membership.role === "owner" && (
+        <DeleteProductButton productId={product.id} name={product.name} lotCount={product.lot_count} />
+      )}
     </div>
   );
 }

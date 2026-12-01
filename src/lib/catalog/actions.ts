@@ -1,4 +1,4 @@
-﻿"use server";
+"use server";
 
 import { revalidatePath } from "next/cache";
 import { savePhoto } from "@/lib/catalog/photos-server";
@@ -6,6 +6,7 @@ import { isUnit } from "@/lib/catalog/units";
 import {
   createCategory as createCategory_,
   createProduct as createProduct_,
+  deleteProduct as deleteProduct_,
   findProductIdByBarcode,
   getProduct,
   updateProduct as updateProduct_,
@@ -255,4 +256,39 @@ export async function updateProduct(
   revalidatePath("/dashboard");
   // La pantalla muestra el aviso y vuelve a la ficha (un redirect del servidor no puede avisar).
   return { values, success: "Cambios guardados.", warning };
+}
+
+// Elimina un producto SIN lotes. Con lotes, la base lo impide a propósito para conservar el historial
+// de existencias y movimientos. Solo la persona propietaria puede hacerlo.
+export async function removeProduct(
+  productId: string,
+): Promise<{ ok: true; name: string } | { ok: false; error: string }> {
+  if (!isUuid(productId)) return { ok: false, error: "Producto no válido." };
+  const { membership } = await getCurrentContext();
+  if (!membership) return { ok: false, error: NO_STORE };
+  if (membership.role !== "owner") {
+    return { ok: false, error: "Solo la persona propietaria puede eliminar productos." };
+  }
+  const storeId = membership.store.id;
+
+  const product = await getProduct(storeId, productId).catch(() => null);
+  if (!product) return { ok: false, error: "El producto ya no existe." };
+  const withLots = {
+    ok: false as const,
+    error: "Este producto tiene lotes registrados, así que no se puede eliminar: se perdería su historial.",
+  };
+  if (product.lot_count > 0) return withLots;
+
+  try {
+    if (!(await deleteProduct_(storeId, productId))) return { ok: false, error: "El producto ya no existe." };
+  } catch (error) {
+    // Alguien registró un lote justo antes: la clave foránea lo impide.
+    if (isForeignKey(error)) return withLots;
+    return { ok: false, error: GENERIC };
+  }
+
+  revalidatePath("/products");
+  revalidatePath("/dashboard");
+  revalidatePath("/count");
+  return { ok: true, name: product.name };
 }

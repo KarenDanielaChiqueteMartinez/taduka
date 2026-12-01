@@ -9,6 +9,8 @@ type Props = {
   children: ReactNode;
   confirmLabel: string;
   cancelLabel?: string;
+  // Acción destructiva: el botón de confirmar se pinta en rojo.
+  danger?: boolean;
   onConfirm: () => void;
   onCancel: () => void;
 };
@@ -21,6 +23,7 @@ export function ConfirmDialog({
   children,
   confirmLabel,
   cancelLabel = "Revisar",
+  danger = false,
   onConfirm,
   onCancel,
 }: Props) {
@@ -53,7 +56,7 @@ export function ConfirmDialog({
             <button type="button" onClick={onCancel} className={buttonClass("secondary", "lg")}>
               {cancelLabel}
             </button>
-            <button type="button" onClick={onConfirm} className={buttonClass("primary", "lg")}>
+            <button type="button" onClick={onConfirm} className={buttonClass(danger ? "danger" : "primary", "lg")}>
               {confirmLabel}
             </button>
           </div>

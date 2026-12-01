@@ -133,3 +133,11 @@ export async function findProductIdByBarcode(storeId: string, code: string): Pro
   );
   return row?.id ?? null;
 }
+
+// Elimina un producto de la tienda (su foto se borra en cascada). Si tiene lotes, la clave
+// foránea lo impide (ON DELETE RESTRICT) para no perder el historial de existencias.
+// Devuelve false si el producto no existe en esa tienda.
+export async function deleteProduct(storeId: string, productId: string): Promise<boolean> {
+  const result = await db.exec("DELETE FROM products WHERE id = ? AND store_id = ?", [productId, storeId]);
+  return result.affectedRows > 0;
+}
